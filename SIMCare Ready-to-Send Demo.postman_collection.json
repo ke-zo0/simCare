@@ -1,0 +1,759 @@
+{
+  "info": {
+    "name": "SIMCare Ready-to-Send Demo",
+    "description": "Set adminPassword once in Variables. Change adminEmail or baseUrl only if your local setup differs. Open one folder and click Send on its numbered requests in order, or select that folder and click Run. Postman captures the tokens and IDs. Use the Issue Category Recording folder for the shortest demo. Use the Support Ticket Recording folder if you want to show ticket deletion.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000/api/v1"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@example.test"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "demoPassword",
+      "value": ""
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "customerToken",
+      "value": ""
+    },
+    {
+      "key": "staffToken",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "value": ""
+    },
+    {
+      "key": "ticketId",
+      "value": ""
+    },
+    {
+      "key": "responseId",
+      "value": ""
+    },
+    {
+      "key": "staffId",
+      "value": ""
+    },
+    {
+      "key": "customerId",
+      "value": ""
+    },
+    {
+      "key": "guestTicketId",
+      "value": ""
+    },
+    {
+      "key": "customerPhone",
+      "value": ""
+    },
+    {
+      "key": "guestPhone",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const generated = [\"runId\",\"adminToken\",\"customerToken\",\"staffToken\",\"categoryId\",\"ticketId\",\"responseId\",\"staffId\",\"customerId\",\"guestTicketId\",\"customerPhone\",\"guestPhone\",\"demoPassword\"];",
+          "const hints = {\"adminToken\":\"Log in as Admin\",\"customerToken\":\"Log in as Customer\",\"staffToken\":\"Log in as Staff\",\"runId\":\"Log in as Admin\",\"categoryId\":\"Create category\",\"ticketId\":\"Create ticket\",\"responseId\":\"Create staff reply\",\"staffId\":\"Create staff\",\"customerId\":\"Create customer\",\"guestTicketId\":\"Submit guest report\",\"customerPhone\":\"Log in as Admin\",\"guestPhone\":\"Log in as Admin\"};",
+          "const auth = pm.request.auth;",
+          "const raw = [pm.request.url.toString(), pm.request.body && pm.request.body.raw, auth && auth.type === 'bearer' && auth.parameters().get('token')].filter(Boolean).join(' ');",
+          "const required = [...new Set(Array.from(raw.matchAll(/{{(\\w+)}}/g), match => match[1]))];",
+          "for (const key of required) {",
+          "  const isGenerated = generated.includes(key);",
+          "  const value = isGenerated ? pm.collectionVariables.get(key) : pm.variables.get(key);",
+          "  if (typeof value === 'undefined' || value === null || String(value).trim() === '') {",
+          "    const step = hints[key] ? 'Send ' + hints[key] + ' successfully in this collection first.' : 'Set ' + key + ' in Variables.';",
+          "    console.error('Skipped ' + pm.info.requestName + ': missing ' + key + '. ' + step);",
+          "    pm.execution.skipRequest();",
+          "    break;",
+          "  }",
+          "  if (isGenerated) pm.variables.set(key, value);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "A. Issue Category Recording",
+      "description": "Admin login, category CRUD, and missing-token check. Write down the Create response categoryId for the final Workbench check.",
+      "item": [
+        {
+          "name": "01 Log in as Admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('runId', String(Date.now()));",
+                  "for (const key of ['adminToken', 'customerToken', 'staffToken', 'categoryId', 'ticketId', 'responseId', 'staffId', 'customerId', 'guestTicketId']) pm.collectionVariables.set(key, '');",
+                  "const suffix = pm.collectionVariables.get('runId').slice(-8);",
+                  "pm.collectionVariables.set('customerPhone', '091' + suffix);",
+                  "pm.collectionVariables.set('guestPhone', '092' + suffix);",
+                  "pm.collectionVariables.set('demoPassword', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('adminToken', pm.response.json().accessToken);",
+                  "pm.test('Response data', () => pm.expect(pm.response.json().role).to.eql('Admin'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Create category",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/issue-categories",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{adminToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryName\": \"Lost SIM Card {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('categoryId', pm.response.json().categoryId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Read category",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/issue-categories/{{categoryId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{adminToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Rename category",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/issue-categories/{{categoryId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{adminToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryName\": \"SIM Replacement {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Send Log in as Admin and Create category successfully in this collection first. Create category stores the returned categoryId automatically."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Delete category",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/issue-categories/{{categoryId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{adminToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Show a protected request rejected without a token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/support-tickets",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "B. Support Ticket Recording",
+      "description": "Admin creates a demo customer and category, the customer does ticket CRUD, and admin cleans up. Write down the Create response ticketId for Workbench.",
+      "item": [
+        {
+          "name": "01 Log in as Admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('runId', String(Date.now()));",
+                  "for (const key of ['adminToken', 'customerToken', 'staffToken', 'categoryId', 'ticketId', 'responseId', 'staffId', 'customerId', 'guestTicketId']) pm.collectionVariables.set(key, '');",
+                  "const suffix = pm.collectionVariables.get('runId').slice(-8);",
+                  "pm.collectionVariables.set('customerPhone', '091' + suffix);",
+                  "pm.collectionVariables.set('guestPhone', '092' + suffix);",
+                  "pm.collectionVariables.set('demoPassword', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('adminToken', pm.response.json().accessToken);",
+                  "pm.test('Response data', () => pm.expect(pm.response.json().role).to.eql('Admin'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Create demo customer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/users",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{adminToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Ana Cruz\",\n  \"email\": \"ana-{{runId}}@example.test\",\n  \"password\": \"{{demoPassword}}\",\n  \"role\": \"Customer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('customerId', pm.response.json().userId);",
+                  "pm.test('Response data', () => pm.expect(pm.response.json()).not.to.have.property('passwordHash'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Log in as demo customer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ana-{{runId}}@example.test\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('customerToken', pm.response.json().accessToken);",
+                  "pm.test('Response data', () => pm.expect(pm.response.json().role).to.eql('Customer'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Create demo category",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/issue-categories",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{adminToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryName\": \"Lost SIM Card {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('categoryId', pm.response.json().categoryId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Create ticket",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/support-tickets",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{customerToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": {{categoryId}},\n  \"subject\": \"Lost SIM card\",\n  \"description\": \"I need a replacement for my lost SIM.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('ticketId', pm.response.json().ticketId);",
+                  "pm.test('Response data', () => pm.expect(pm.response.json().status).to.eql('Pending'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Read ticket",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/support-tickets/{{ticketId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{customerToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Update ticket subject",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/support-tickets/{{ticketId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{customerToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Lost SIM card - updated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Updated subject was saved', () => pm.expect(pm.response.json().subject).to.eql('Lost SIM card - updated'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Delete support ticket",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/support-tickets/{{ticketId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{customerToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 Confirm ticket is gone",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/support-tickets/{{ticketId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{customerToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 Clean up demo category",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/issue-categories/{{categoryId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{adminToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 Clean up demo customer",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/users/{{customerId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{adminToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 Show a protected request rejected without a token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/support-tickets",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

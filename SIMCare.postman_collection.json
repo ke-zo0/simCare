@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "SIMCare Final Project",
-    "description": "Run all folders in order. Set adminEmail, adminPassword, and demoPassword locally. The collection covers all 28 API routes and cleans up the records it creates.",
+    "name": "SIMCare Final Project - Verified",
+    "description": "Set baseUrl, adminEmail, adminPassword and demoPassword in this collection or in a local environment. Run every folder from top to bottom. For a manual category demo, send Log in as Admin, Create category, Read category, Rename category, then Delete category. Use one collection copy throughout. The collection cleans up the test records it creates.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -523,7 +523,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "Send Log in as Admin and Create category successfully in this collection first. Create category stores the returned categoryId automatically."
           },
           "event": [
             {
@@ -1299,19 +1300,34 @@
           ]
         },
         {
-          "name": "Delete guest demo ticket",
+          "name": "Delete guest demo reports",
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/support-tickets/{{guestTicketId}}",
+            "url": "{{baseUrl}}/guest-reports/by-phone",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
                   "type": "string",
-                  "value": "{{adminToken}}"
+                  "value": "{{staffToken}}"
                 }
               ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"{{guestPhone}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -1330,6 +1346,34 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm guest demo report is gone",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/support-tickets/{{guestTicketId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{adminToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Guest report was removed', () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -1420,6 +1464,32 @@
           ]
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const generated = [\"runId\",\"adminToken\",\"customerToken\",\"staffToken\",\"categoryId\",\"ticketId\",\"responseId\",\"staffId\",\"customerId\",\"guestTicketId\",\"customerPhone\",\"guestPhone\"];",
+          "const hints = {\"adminToken\":\"Log in as Admin\",\"customerToken\":\"Log in as Customer\",\"staffToken\":\"Log in as Staff\",\"runId\":\"Log in as Admin\",\"categoryId\":\"Create category\",\"ticketId\":\"Create ticket\",\"responseId\":\"Create staff reply\",\"staffId\":\"Create staff\",\"customerId\":\"Create customer\",\"guestTicketId\":\"Submit guest report\",\"customerPhone\":\"Log in as Admin\",\"guestPhone\":\"Log in as Admin\"};",
+          "const auth = pm.request.auth;",
+          "const raw = [pm.request.url.toString(), pm.request.body && pm.request.body.raw, auth && auth.type === 'bearer' && auth.parameters().get('token')].filter(Boolean).join(' ');",
+          "const required = [...new Set(Array.from(raw.matchAll(/{{(\\w+)}}/g), match => match[1]))];",
+          "for (const key of required) {",
+          "  const isGenerated = generated.includes(key);",
+          "  const value = isGenerated ? pm.collectionVariables.get(key) : pm.variables.get(key);",
+          "  if (typeof value === 'undefined' || value === null || String(value).trim() === '') {",
+          "    const step = hints[key] ? 'Send ' + hints[key] + ' successfully in this collection first.' : 'Set ' + key + ' in Variables.';",
+          "    console.error('Skipped ' + pm.info.requestName + ': missing ' + key + '. ' + step);",
+          "    pm.execution.skipRequest();",
+          "    break;",
+          "  }",
+          "  if (isGenerated) pm.variables.set(key, value);",
+          "}"
+        ]
+      }
     }
   ]
 }
