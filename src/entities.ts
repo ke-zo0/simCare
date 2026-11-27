@@ -17,6 +17,7 @@ export class User {
   @PrimaryGeneratedColumn() userId!: number;
   @Column({ length: 100 }) fullName!: string;
   @Column({ length: 254, unique: true }) email!: string;
+  @Column({ type: 'varchar', length: 16, nullable: true, unique: true }) phoneNumber!: string | null;
   @Column({ length: 161, select: false }) passwordHash!: string;
   @Column({ type: 'enum', enum: Role, default: Role.Customer }) role!: Role;
 }
@@ -30,25 +31,38 @@ export class Category {
 @Entity('support_tickets')
 export class Ticket {
   @PrimaryGeneratedColumn() ticketId!: number;
-  @Column() userId!: number;
-  @Column() categoryId!: number;
+  @Column({ type: 'int', nullable: true }) userId!: number | null;
+  @Column({ type: 'varchar', length: 16, nullable: true }) guestPhone!: string | null;
+  @Column({ type: 'int', nullable: true }) categoryId!: number | null;
   @Column({ type: 'int', nullable: true }) assignedStaffId!: number | null;
   @Column({ length: 120 }) subject!: string;
   @Column({ type: 'text' }) description!: string;
   @Column({ type: 'enum', enum: Status, default: Status.Pending }) status!: Status;
   @CreateDateColumn({ type: 'datetime', precision: 0 }) createdAt!: Date;
 
-  @ManyToOne(() => User, { nullable: false, onDelete: 'RESTRICT' })
+  @ManyToOne(() => User, { nullable: true, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'userId' })
-  customer!: User;
+  customer!: User | null;
 
-  @ManyToOne(() => Category, { nullable: false, onDelete: 'RESTRICT' })
+  @ManyToOne(() => Category, { nullable: true, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'categoryId' })
-  category!: Category;
+  category!: Category | null;
 
   @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'assignedStaffId' })
   assignedStaff!: User | null;
+}
+
+@Entity('guest_followups')
+export class GuestFollowUp {
+  @PrimaryGeneratedColumn() guestFollowUpId!: number;
+  @Column() ticketId!: number;
+  @Column({ type: 'text' }) message!: string;
+  @CreateDateColumn({ type: 'datetime', precision: 0 }) createdAt!: Date;
+
+  @ManyToOne(() => Ticket, { nullable: false, onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'ticketId' })
+  ticket!: Ticket;
 }
 
 @Entity('staff_responses')
@@ -68,5 +82,5 @@ export class Reply {
   author!: User;
 }
 
-export const entities = [User, Category, Ticket, Reply];
+export const entities = [User, Category, Ticket, GuestFollowUp, Reply];
 

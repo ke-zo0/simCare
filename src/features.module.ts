@@ -3,9 +3,9 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthController, AuthService, JwtGuard } from './auth';
 import { CategoriesController, CategoriesService } from './categories';
-import { Category, Reply, Ticket, User } from './entities';
+import { Category, GuestFollowUp, Reply, Ticket, User } from './entities';
 import { RepliesController, RepliesService } from './replies';
-import { TicketsController, TicketsService } from './tickets';
+import { GuestReportsController, TicketsController, TicketsService } from './tickets';
 import { UsersController, UsersService } from './users';
 
 const secret = process.env.JWT_SECRET;
@@ -40,8 +40,8 @@ export class UsersModule {}
 export class CategoriesModule {}
 
 @Module({
-  imports: [AuthModule, CategoriesModule, TypeOrmModule.forFeature([Ticket, User])],
-  controllers: [TicketsController],
+  imports: [AuthModule, CategoriesModule, TypeOrmModule.forFeature([Ticket, GuestFollowUp, User])],
+  controllers: [TicketsController, GuestReportsController],
   providers: [TicketsService],
   exports: [TicketsService],
 })

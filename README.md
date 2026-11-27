@@ -23,3 +23,15 @@ Use the Postman requests individually for the recording. The **Accounts and logi
 | 5:15–6:00 | In MySQL Workbench or phpMyAdmin, show the category and ticket tables. Query the deleted ID to show that the row is gone. |
 
 For the 10–15 minute live presentation, explain the problem and three roles, show the architecture and ERD, demonstrate the same workflow, and leave time for authentication and database questions. The recording requires the student's spoken narration.
+
+## Browser frontend
+
+After starting the backend, open http://127.0.0.1:3000 in your browser (use the port from .env if you changed it). Sign in with your SIMCare admin account. Add an issue category and create a Customer and a Staff account using the forms. Sign out and sign in as the customer to submit a ticket. Sign in as staff to update the ticket status and send a reply. The customer can then open the ticket to see both changes.
+
+The guest form lets a person submit an issue or follow up on a report without signing in. New guest reports require a Philippine mobile number (`09XXXXXXXXX` or `+639XXXXXXXXX`) and a subject and description. The phone is stored in normalized `+639XXXXXXXXX` form. To follow up, enter the report reference and the same phone number; the message is saved and the current status is returned. Staff and admins can read guest follow-up messages in the ticket view.
+
+For an existing database, run `guest-reports-migration.sql` once if it has not already been applied, then run `guest-followups-migration.sql` once in MySQL Workbench before restarting the backend. A fresh database gets the updated columns and table from `simcare.sql`.
+
+## Customer sign-in by mobile number
+
+For an existing database, apply customer-phone-migration.sql once. A customer can sign in with email, save a Philippine mobile number from their dashboard, and then use either the email or saved mobile number with their existing password. The format is validated and normalized to +63. Staff and administrators use email.

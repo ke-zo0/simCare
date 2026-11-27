@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "SIMCare Final Project",
-    "description": "Set the adminEmail, adminPassword and demoPassword variables locally, then run all folders in order.",
+    "description": "Run all folders in order. Set adminEmail, adminPassword, and demoPassword locally. The collection covers all 28 API routes and cleans up the records it creates.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -56,6 +56,18 @@
     {
       "key": "customerId",
       "value": ""
+    },
+    {
+      "key": "guestTicketId",
+      "value": ""
+    },
+    {
+      "key": "customerPhone",
+      "value": ""
+    },
+    {
+      "key": "guestPhone",
+      "value": ""
     }
   ],
   "item": [
@@ -92,7 +104,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set('runId', String(Date.now()));"
+                  "pm.collectionVariables.set('runId', String(Date.now()));",
+                  "for (const key of ['adminToken', 'customerToken', 'staffToken', 'categoryId', 'ticketId', 'responseId', 'staffId', 'customerId', 'guestTicketId']) pm.collectionVariables.set(key, '');",
+                  "const suffix = pm.collectionVariables.get('runId').slice(-8);",
+                  "pm.collectionVariables.set('customerPhone', '091' + suffix);",
+                  "pm.collectionVariables.set('guestPhone', '092' + suffix);"
                 ]
               }
             },
@@ -944,6 +960,258 @@
       ]
     },
     {
+      "name": "04A Guest and customer features",
+      "item": [
+        {
+          "name": "List customers as staff",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/users/customers",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{staffToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Includes the demo customer and omits the staff account\", () => pm.expect(pm.response.json().filter(user => [Number(pm.collectionVariables.get('customerId')), Number(pm.collectionVariables.get('staffId'))].includes(user.userId)).map(user => user.userId)).to.eql([Number(pm.collectionVariables.get('customerId'))]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save customer mobile number",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/users/me/phone",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{customerToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"{{customerPhone}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Phone is stored in +63 format\", () => pm.expect(pm.response.json().phoneNumber).to.eql('+63' + pm.collectionVariables.get('customerPhone').slice(1)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send customer follow-up",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/support-tickets/{{ticketId}}/follow-ups",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{customerToken}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"My SIM still has no signal after restarting.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read customer follow-ups",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/support-tickets/{{ticketId}}/follow-ups",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{customerToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Customer can read the new message\", () => pm.expect(pm.response.json().map(row => row.message)).to.include(\"My SIM still has no signal after restarting.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit guest report",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/guest-reports",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": {{categoryId}},\n  \"phoneNumber\": \"{{guestPhone}}\",\n  \"subject\": \"Guest activation issue {{runId}}\",\n  \"description\": \"SIM still inactive after setup.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Guest report has a reference', () => { const id = pm.response.json().ticketId; pm.expect(id).to.be.a('number').and.above(0); if (pm.response.code === 201) pm.collectionVariables.set('guestTicketId', id); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send guest follow-up",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/guest-reports/{{guestTicketId}}/follow-ups",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"{{guestPhone}}\",\n  \"message\": \"The activation issue is still happening.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read guest follow-ups as staff",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/guest-reports/{{guestTicketId}}/follow-ups",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{staffToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Staff can read the guest message\", () => pm.expect(pm.response.json().map(row => row.message)).to.include(\"The activation issue is still happening.\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "05 Cleanup",
       "item": [
         {
@@ -1025,6 +1293,43 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete guest demo ticket",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/support-tickets/{{guestTicketId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{adminToken}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('guestTicketId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
                 ]
               }
             }

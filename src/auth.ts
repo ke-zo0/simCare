@@ -1,5 +1,5 @@
 import {
-  Body, CanActivate, Controller, ExecutionContext, HttpCode, Injectable,
+  BadRequestException, Body, CanActivate, Controller, ExecutionContext, HttpCode, Injectable,
   Post, UnauthorizedException, createParamDecorator,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -37,12 +37,17 @@ export class AuthService {
   ) {}
 
   async login(body: LoginDto) {
-    const user = await this.users.createQueryBuilder('user')
-      .addSelect('user.passwordHash')
-      .where('user.email = :email', { email: body.email.toLowerCase() })
-      .getOne();
+    if (Boolean(body.email) === Boolean(body.phoneNumber)) {
+      throw new BadRequestException('Enter either an email address or a Philippine mobile number');
+    }
+    const query = this.users.createQueryBuilder('user').addSelect('user.passwordHash');
+    const user = body.email
+      ? await query.where('user.email = :email', { email: body.email.toLowerCase() }).getOne()
+      : await query.where('user.phoneNumber = :phone AND user.role = :role', {
+          phone: body.phoneNumber, role: Role.Customer,
+        }).getOne();
     if (!user || !(await matchesPassword(body.password, user.passwordHash))) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException('Invalid sign-in details');
     }
     return { accessToken: await this.jwt.signAsync({ sub: user.userId }), role: user.role };
   }

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIMCare</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="SIMCare home"><span class="brand-mark" aria-hidden="true">S</span> SIMCare</a>
+      <div id="session" hidden><span id="role"></span><button id="logout" class="secondary">Sign out</button></div>
+    </div>
+  </header>
+  <main>
+    <section id="login-view" class="login-layout" aria-labelledby="login-heading">
+      <div class="intro">
+        <h1>SIM card support</h1>
+        <p>Report an issue or follow up on an existing report using your Philippine mobile number.</p>
+      </div>
+      <div>
+        <div class="card">
+          <label>What would you like to do?
+            <select id="guest-action">
+              <option value="report">Report an issue</option>
+              <option value="follow-up">Follow up on a report</option>
+            </select>
+          </label>
+          <form id="guest-report-form">
+            <h2>New issue report</h2>
+            <label>Issue category<select name="categoryId" id="guest-categories" required><option value="">Loading categories...</option></select></label>
+            <label>Philippine mobile number
+              <input name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="09XXXXXXXXX or +639XXXXXXXXX" required>
+            </label>
+            <label>Subject<input name="subject" maxlength="120" required></label>
+            <label>Description<textarea name="description" rows="4" maxlength="2000" required></textarea></label>
+            <button>Send report</button>
+          </form>
+          <div id="guest-reference" role="status" tabindex="-1" hidden>
+            <strong>Report reference number <span id="guest-reference-number"></span></strong>
+            <p>Save this number and use it with the same mobile number to follow up.</p>
+          </div>
+          <form id="guest-follow-up-form" hidden>
+            <h2>Follow up on a report</h2>
+            <label>Report reference number<input name="ticketId" type="number" min="1" required></label>
+            <label>Philippine mobile number
+              <input name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="09XXXXXXXXX or +639XXXXXXXXX" required>
+            </label>
+            <label>Follow-up message<textarea name="message" rows="4" maxlength="2000" required></textarea></label>
+            <button>Send follow-up</button>
+          </form>
+        </div>
+        <form id="login" class="card">
+          <h2 id="login-heading">Sign in</h2>
+          <label>Email or Philippine mobile number<input name="identifier" autocomplete="username" maxlength="254" required></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>
+          <button>Sign in</button>
+        </form>
+      </div>
+    </section>
+
+    <div id="notice" role="status" hidden></div>
+    <section id="workspace" hidden aria-labelledby="workspace-heading">
+      <div class="workspace-heading">
+        <h1 id="workspace-heading">Support tickets</h1>
+        <button id="refresh" class="secondary">Refresh</button>
+      </div>
+      <section id="directory" class="card" hidden aria-labelledby="directory-heading">
+        <h2 id="directory-heading">People directory</h2>
+        <div class="directory-groups">
+          <section aria-labelledby="guest-directory-heading">
+            <h3 id="guest-directory-heading">Guest reporters</h3>
+            <ul id="guest-directory" class="directory-list"></ul>
+          </section>
+          <section aria-labelledby="customer-directory-heading">
+            <h3 id="customer-directory-heading">Registered customers</h3>
+            <ul id="customer-directory" class="directory-list"></ul>
+          </section>
+          <section id="staff-directory-section" hidden aria-labelledby="staff-directory-heading">
+            <h3 id="staff-directory-heading">Staff accounts</h3>
+            <ul id="staff-directory" class="directory-list"></ul>
+          </section>
+        </div>
+      </section>
+      <div class="columns">
+        <div>
+          <section class="card" id="ticket-list" aria-label="Tickets"></section>
+          <section class="card" id="detail" hidden aria-labelledby="ticket-title">
+            <h2 id="ticket-title"></h2>
+            <p id="ticket-reference"></p>
+            <p id="ticket-status"></p>
+            <p id="ticket-contact" hidden></p>
+            <p id="ticket-description" class="detail-text"></p>
+            <h3 id="guest-follow-ups-heading" hidden>Follow-ups</h3>
+            <ul id="guest-follow-ups" hidden></ul>
+            <h3>Support replies</h3>
+            <ul id="replies"></ul>
+            <form id="status-form" hidden>
+              <label>Status<select name="status"><option>Pending</option><option>In Progress</option><option>Resolved</option></select></label>
+              <button>Update status</button>
+            </form>
+            <form id="customer-follow-up-form" hidden>
+              <label>Follow-up message<textarea name="message" rows="3" maxlength="2000" required></textarea></label>
+              <button>Send follow-up</button>
+            </form>
+            <form id="reply-form" hidden>
+              <label>New reply<textarea name="message" rows="3" maxlength="2000" required></textarea></label>
+              <button>Send reply</button>
+            </form>
+          </section>
+        </div>
+        <aside id="actions" hidden>
+          <form id="ticket-form" class="card" hidden>
+            <h2>New ticket</h2>
+            <label>Issue category<select name="categoryId" id="categories" required></select></label>
+            <label>Subject<input name="subject" maxlength="120" required></label>
+            <label>Description<textarea name="description" rows="4" maxlength="2000" required></textarea></label>
+            <button>Submit ticket</button>
+          </form>
+          <form id="customer-phone-form" class="card" hidden>
+            <h2>Mobile number for sign-in</h2>
+            <label>Philippine mobile number<input name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="09XXXXXXXXX or +639XXXXXXXXX" required></label>
+            <button>Save mobile number</button>
+          </form>
+          <form id="category-form" class="card" hidden>
+            <h2>Add issue category</h2>
+            <label>Category name<input name="categoryName" maxlength="100" required></label>
+            <button>Add category</button>
+          </form>
+          <form id="account-form" class="card" hidden>
+            <h2>Create demo account</h2>
+            <label>Full name<input name="fullName" maxlength="100" required></label>
+            <label>Email<input name="email" type="email" maxlength="254" required></label>
+            <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+            <label>Role<select name="role"><option>Customer</option><option>Staff</option></select></label>
+            <button>Create account</button>
+          </form>
+        </aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
