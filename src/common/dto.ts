@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsEnum, IsInt, IsString, Length, Matches, Min, ValidateIf } from 'class-validator';
-import { Role, Status } from './entities';
+import { IsEmail,IsEnum,IsInt,IsString,Length,Matches,Min,ValidateIf } from 'class-validator';
+import { Role,Status } from '../database/entities';
 
 const Trim = () => Transform(({ value }) => typeof value === 'string' ? value.trim() : value);
 const Optional = () => ValidateIf((_object, value) => value !== undefined);
@@ -83,4 +83,3 @@ export class ReplyUpdateDto {
 export class ReplyDto extends ReplyUpdateDto {
   @IsInt() @Min(1) ticketId!: number;
 }
-

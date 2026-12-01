@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException,NotFoundException } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 
 export async function databaseWrite<T>(write: Promise<T>): Promise<T> {

@@ -1,14 +1,12 @@
-import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Injectable, Param, ParseIntPipe, Patch, Post, Put, UseGuards } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Actor, CurrentUser, JwtGuard, hashPassword } from './auth';
-import { databaseWrite, requireRecord } from './database';
-import { AccountDto, MobileNumberDto } from './dto';
-import { Role, User } from './entities';
-
-export function requireRole(actor: Actor, ...roles: Role[]) {
-  if (!roles.includes(actor.role)) throw new ForbiddenException('Role cannot perform this action');
-}
+import { hashPassword } from '../auth/auth.service';
+import { Actor } from '../auth/jwt.guard';
+import { requireRole } from '../common/roles';
+import { databaseWrite, requireRecord } from '../database/repository-errors';
+import { AccountDto, MobileNumberDto } from '../common/dto';
+import { Role, User } from '../database/entities';
 
 function accountView({ userId, fullName, email, role }: User) {
   return { userId, fullName, email, role };
@@ -89,44 +87,5 @@ export class UsersService {
       passwordHash: await hashPassword(body.password),
       role: body.role ?? defaultRole,
     };
-  }
-}
-
-@Controller('users')
-@UseGuards(JwtGuard)
-export class UsersController {
-  constructor(private readonly users: UsersService) {}
-
-  @Get()
-  list(@CurrentUser() actor: Actor) { return this.users.list(actor); }
-
-  @Get('customers')
-  listCustomers(@CurrentUser() actor: Actor) {
-    return this.users.listCustomers(actor);
-  }
-
-  @Get(':id')
-  read(@CurrentUser() actor: Actor, @Param('id', ParseIntPipe) id: number) {
-    return this.users.read(actor, id);
-  }
-
-  @Post()
-  create(@CurrentUser() actor: Actor, @Body() body: AccountDto) {
-    return this.users.create(actor, body);
-  }
-
-  @Put(':id')
-  update(@CurrentUser() actor: Actor, @Param('id', ParseIntPipe) id: number, @Body() body: AccountDto) {
-    return this.users.update(actor, id, body);
-  }
-
-  @Patch('me/phone')
-  setCustomerPhone(@CurrentUser() actor: Actor, @Body() body: MobileNumberDto) {
-    return this.users.setCustomerPhone(actor, body);
-  }
-
-  @Delete(':id') @HttpCode(204)
-  remove(@CurrentUser() actor: Actor, @Param('id', ParseIntPipe) id: number) {
-    return this.users.remove(actor, id);
   }
 }

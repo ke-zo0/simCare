@@ -7,8 +7,8 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { isEmail } from 'class-validator';
 import { Repository } from 'typeorm';
 import { AppModule } from './app.module';
-import { hashPassword } from './auth';
-import { Role, User } from './entities';
+import { hashPassword } from './auth/auth.service';
+import { Role,User } from './database/entities';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);

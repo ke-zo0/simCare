@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Column,CreateDateColumn,Entity,JoinColumn,ManyToOne,PrimaryGeneratedColumn } from 'typeorm';
 
 export enum Role {
   Customer = 'Customer',
@@ -83,4 +83,3 @@ export class Reply {
 }
 
 export const entities = [User, Category, Ticket, GuestFollowUp, Reply];
-

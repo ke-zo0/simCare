@@ -4,3 +4,12 @@ dist/
 .env.*
 !.env.example
 *.log
+
+# Local Postman workspace and generated submission copies
+/.postman/
+/postman/*
+!/postman/*.postman_collection.json
+/SIMCare Final Project-1/
+/SIMCare Backend Source.zip
+/SIMCare Postman Run.png
+/docs/

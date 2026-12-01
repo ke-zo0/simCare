@@ -1,8 +1,12 @@
 import 'dotenv/config';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { entities } from './entities';
-import { AuthModule, CategoriesModule, RepliesModule, TicketsModule, UsersModule } from './features.module';
+import { entities } from './database/entities';
+import { AuthModule } from './auth/auth.module';
+import { CategoriesModule } from './categories/categories.module';
+import { RepliesModule } from './replies/replies.module';
+import { TicketsModule } from './tickets/tickets.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
